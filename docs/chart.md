@@ -1,63 +1,23 @@
-# OCI Image & Helm Chart Usage
+# OCI Image & Reference Helm Chart Usage
 
-This repository publishes two versioned OCI artifacts to GitHub Container Registry (GHCR) on every semantic release:
+This repository publishes the hardened **OCI container image** to GitHub Container Registry (GHCR) on every semantic release:
 
 - **Container image**: `ghcr.io/joeckr/python:<version>` (and `:latest`)
-- **Helm chart**: `oci://ghcr.io/joeckr/charts/oci-python` (packaged from [`deploy/helm/`](../deploy/helm/))
 
-Both artifacts are designed to be deployed directly on Kubernetes or consumed as reusable building blocks in downstream `lab-*` repositories.
+The accompanying Helm chart in [`deploy/helm/`](../deploy/helm/) is maintained as a **reference chart only** — CI validates packaging with `dry-run: true` in both `test_release.yml` and `release.yml` and does not publish the chart to GHCR. It includes PSS `restricted` defaults, configurable HTTP `livenessProbe` and `readinessProbe` checks on `/` (port `8000`), and `secret.existingSecret` wiring.
 
 ---
 
-## Direct Helm Installation
+## Local Helm Installation (Reference)
 
-Install the published chart directly from GHCR or from a local clone:
+Install or render the reference chart from a local clone:
 
 ```sh
-# Install from GHCR OCI registry
-helm install oci-python oci://ghcr.io/joeckr/charts/oci-python
-
-# Or install from the local checkout
 mise run helm-i
 # or: helm install test deploy/helm/
 ```
 
----
-
-## Consuming as a Subchart in `lab-*` Repositories
-
-To deploy this workload from a downstream `lab-*` repository while keeping environment-specific values, Ingress rules, and secrets in the lab repo, declare `oci-python` as a dependency in your lab chart's `deploy/helm/Chart.yaml`:
-
-```yaml
-apiVersion: v2
-name: lab-python-api
-description: Lab deployment using the hardened oci-python chart
-type: application
-version: 0.1.0
-appVersion: "0.3.2"
-
-dependencies:
-  - name: oci-python
-    version: "0.3.2"
-    repository: "oci://ghcr.io/joeckr/charts"
-```
-
-Run `helm dependency build deploy/helm/` (or `mise run helm-d`), then override values under the `oci-python:` key in your lab repository's `values.yaml`:
-
-```yaml
-oci-python:
-  app:
-    env: "lab"
-    replicaCount: 1
-  service:
-    type: ClusterIP
-    port: 8080
-  secret:
-    create: false
-    existingSecret: "python-api-secrets"
-```
-
-Alternatively, a `lab-*` repository can reference only the hardened OCI image (`ghcr.io/joeckr/python:<version>`) directly inside its own Helm chart.
+Downstream `lab-*` repositories should reference the hardened OCI image (`ghcr.io/joeckr/python:<version>`) directly inside their own Helm charts and copy/adapt patterns from [`deploy/helm/`](../deploy/helm/).
 
 ---
 

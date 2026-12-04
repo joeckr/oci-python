@@ -8,13 +8,25 @@ app:
     seccompProfile:
       type: RuntimeDefault
     fsGroup: 1031
-  port: 8080
+  port: 8000
   pullPolicy: IfNotPresent
   replicaCount: 1
   resources:
     limits:
       cpu: 250m
       memory: 256Mi
+  livenessProbe:
+    httpGet:
+      path: /
+      port: 8000
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  readinessProbe:
+    httpGet:
+      path: /
+      port: 8000
+    initialDelaySeconds: 3
+    periodSeconds: 5
   securityContext:
     allowPrivilegeEscalation: false
     readOnlyRootFilesystem: true
@@ -33,7 +45,7 @@ app:
 
 service:
   name: template-service
-  port: 8080
+  port: 8000
   type: NodePort
 
 secret:

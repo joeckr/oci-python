@@ -35,3 +35,4 @@ jobs:
     uses: joeckr/ci-templates/.github/workflows/push-helm-ghcr.yml@d8203e10dc3d152ab0757fb0c76df30aceab38fe  # v1.25.0
     with:
       charts-dir: 'deploy/helm'
+      dry-run: true

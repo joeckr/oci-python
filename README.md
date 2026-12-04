@@ -9,10 +9,10 @@ A lightweight, secure-by-default Python and FastAPI container image starter temp
 - **Minimal Multi-Stage Python Runtime (`Dockerfile`)**:
   - Builds dependencies in a `uv` builder stage (`uv sync --frozen --no-dev`) with lockfile layer caching (`src/pyproject.toml`, `src/uv.lock`), then copies the isolated `.venv` into a lean Alpine runtime (~55 MB) without compilers.
   - Runs as non-root (`USER 1031`) with GID 0 permissions (`chgrp -R 0 /app` / `chmod -R g+rwX /app`) for arbitrary dynamic UID compatibility.
-  - Includes a FastAPI starter app (`src/main.py`) launched with `--proxy-headers` on unprivileged port `8000`.
-- **Hardened Helm Chart (`deploy/helm/`)**:
-  - Ready-to-use Kubernetes chart enforcing PSS `restricted` defaults (`runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `RuntimeDefault` seccomp, `automountServiceAccountToken: false`).
-  - Supports chart-managed or externally managed Kubernetes Secrets (`secret.existingSecret`).
+  - Includes `curl` for debugging and a FastAPI starter app (`src/main.py`) launched with `--proxy-headers` on unprivileged port `8000`.
+- **Reference Helm Chart (`deploy/helm/`)**:
+  - Reference Kubernetes chart enforcing PSS `restricted` defaults (`runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `RuntimeDefault` seccomp, `automountServiceAccountToken: false`), HTTP `livenessProbe`/`readinessProbe` on `/`, and `secret.existingSecret` support.
+  - Validated via Helm dry-run in both `test_release.yml` and `release.yml` (not published to GHCR).
 - **Local Development & Compose (`src/`, `compose.yml`)**:
   - Iterate natively with `uv run fastapi dev` or build and test the rootless container locally via `mise run compose`.
 - **Structured Documentation (`docs/`)**:
@@ -25,7 +25,7 @@ A lightweight, secure-by-default Python and FastAPI container image starter temp
     - `lint.yml`: Lints GitHub Actions workflows (`actionlint`), Conventional Commits (`commitlint`), Dockerfiles (`hadolint`), and shell scripts (`shellcheck`).
     - `security.yml`: Scans commits and PRs for secret leaks (`betterleaks`), generates SBOMs (`sbom`), scans filesystem vulnerabilities (`trivy-fs`), scans `deploy/` IaC misconfigurations (`trivy-config`), and audits workflows (`zizmor`).
     - `trivy-image.yml`: Scheduled weekly CVE scans against the published GHCR container image.
-    - `release.yml`: Automated Semantic Versioning, `deploy/helm/Chart.yaml` version syncing, multi-arch OCI image builds with attestations, and publishing both the image and Helm chart to GHCR.
+    - `release.yml`: Automated Semantic Versioning, `deploy/helm/Chart.yaml` version syncing, multi-arch OCI image builds with attestations, and a Helm chart packaging dry-run.
     - `test_release.yml`: PR dry-run preview for Semantic Versioning, OCI image builds, and Helm chart packaging.
     - `cleanup-ghcr.yml` & `dependabot-auto-merge.yml`: Scheduled GHCR package retention cleanup and automated Dependabot merges.
 
@@ -126,7 +126,7 @@ Commits must follow the [Conventional Commits](https://www.conventionalcommits.o
 - `feat!: breaking change` -> Triggers a **major** release.
 - `chore:`, `docs:`, `ci:`, `test:`, `refactor:` -> Maintenance changes (no release bump).
 
-Upon merging to `main`, `release.yml` automatically computes the next version, updates `version` and `appVersion` in `deploy/helm/Chart.yaml`, creates a Git tag and GitHub Release, builds and pushes the multi-architecture OCI image to GHCR, and packages and pushes the Helm chart to GHCR.
+Upon merging to `main`, `release.yml` automatically computes the next version, updates `version` and `appVersion` in `deploy/helm/Chart.yaml`, creates a Git tag and GitHub Release, builds and pushes the multi-architecture OCI image to GHCR, and runs a dry-run packaging check on the reference Helm chart.
 
 ## Support
 

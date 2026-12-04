@@ -14,7 +14,8 @@ ARG VERSION=3.14
 
 RUN apk add --no-cache \
     python3~=${VERSION} \
-    libstdc++~=15.2
+    libstdc++~=15.2 \
+    curl~=8
 
 RUN ln -sf /usr/bin/python3 /usr/bin/python && \
     mkdir -p /usr/local/bin && \
