@@ -11,7 +11,7 @@ Building container images inside secure or unprivileged environments (such as ro
 The [`Dockerfile`](../Dockerfile) employs a 2-stage build pattern engineered for complete rootless build support:
 
 1. **Builder stage (`ghcr.io/astral-sh/uv:0.13-python3.14-alpine`)**: Copies `src/pyproject.toml` and `src/uv.lock` first for optimal layer caching, resolves and installs production dependencies into `/app/.venv` with `uv sync --frozen --no-dev`, and copies application code from `src/`.
-2. **Runtime stage (`docker.io/library/alpine:3.24`)**: Installs only runtime `python3` and `libstdc++` without build compilers or `uv`, copies `/app` (including `.venv`) from the builder stage, configures group 0 ownership/permissions, and switches to non-root `USER 1031`.
+2. **Runtime stage (`docker.io/library/alpine:3.25`)**: Installs only runtime `python3` (`3.14`), `libstdc++`, and `curl` without build compilers or `uv`, copies the static AWS Lambda Web Adapter extension to `/opt/extensions/lambda-adapter` (`AWS_LWA_PORT=8000`, dormant outside AWS Lambda) and `/app` (including `.venv`) from the builder stage, configures group 0 ownership/permissions, and switches to non-root `USER 1031`.
 
 Key rootless build properties:
 - **No Host Root Required**: Builds execute cleanly under unprivileged user namespaces without `sudo` or privileged container builders.
@@ -45,7 +45,7 @@ Under the Kubernetes **Pod Security Admission (PSA)** `restricted` profile and m
 | **Privilege Escalation** | Prohibited (`allowPrivilegeEscalation: false`) | Configured in Helm `securityContext` |
 | **Seccomp Profile** | `RuntimeDefault` or `Localhost` | `seccompProfile: { type: RuntimeDefault }` |
 | **Service Account Token** | Disabled unless required | `automountServiceAccountToken: false` in pod spec |
-| **Port Binding** | Unprivileged (> 1024) | Listens on port `8000` (Compose) / `8080` (Helm default) |
+| **Port Binding** | Unprivileged (> 1024) | Listens on port `8000` (Compose, Helm, and AWS Lambda Web Adapter) |
 
 ---
 

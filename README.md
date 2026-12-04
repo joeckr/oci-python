@@ -9,7 +9,7 @@ A lightweight, secure-by-default Python and FastAPI container image starter temp
 - **Minimal Multi-Stage Python Runtime (`Dockerfile`)**:
   - Builds dependencies in a `uv` builder stage (`uv sync --frozen --no-dev`) with lockfile layer caching (`src/pyproject.toml`, `src/uv.lock`), then copies the isolated `.venv` into a lean Alpine runtime (~55 MB) without compilers.
   - Runs as non-root (`USER 1031`) with GID 0 permissions (`chgrp -R 0 /app` / `chmod -R g+rwX /app`) for arbitrary dynamic UID compatibility.
-  - Includes `curl` for debugging and a FastAPI starter app (`src/main.py`) launched with `--proxy-headers` on unprivileged port `8000`.
+  - Includes `curl` for debugging, **AWS Lambda Web Adapter** (`/opt/extensions/lambda-adapter`, `AWS_LWA_PORT=8000`) for zero-code-change AWS Lambda execution, and a FastAPI starter app (`src/main.py`) launched with `--proxy-headers` on unprivileged port `8000`.
 - **Reference Helm Chart (`deploy/helm/`)**:
   - Reference Kubernetes chart enforcing PSS `restricted` defaults (`runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `RuntimeDefault` seccomp, `automountServiceAccountToken: false`), HTTP `livenessProbe`/`readinessProbe` on `/`, and `secret.existingSecret` support.
   - Validated via Helm dry-run in both `test_release.yml` and `release.yml` (not published to GHCR).
